@@ -11,6 +11,12 @@ try:
 except ImportError as e:
     sys.exit(f"Missing dependency: {e}\nRun: pip install -r requirements.txt")
 
+# Windows 기본 설치 경로 자동 감지
+if sys.platform == "win32":
+    import shutil
+    if not shutil.which("tesseract"):
+        pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+
 
 SUPPORTED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tiff", ".webp"}
 

@@ -1,26 +1,49 @@
 """
-image_to_text.py — Extract text from image files using Tesseract OCR.
+image_to_text.py — Extract text from image files using EasyOCR.
 """
 
+import os
 import sys
 from pathlib import Path
 
 try:
-    from PIL import Image
-    import pytesseract
+    import easyocr
 except ImportError as e:
     sys.exit(f"Missing dependency: {e}\nRun: pip install -r requirements.txt")
 
 
 SUPPORTED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tiff", ".webp"}
 
+_readers: dict[str, easyocr.Reader] = {}
 
-def extract_text(image_path: str | Path, lang: str = "eng") -> str:
+
+def _get_reader(lang: str) -> easyocr.Reader:
+    if lang not in _readers:
+        _readers[lang] = easyocr.Reader(_parse_langs(lang), gpu=False)
+    return _readers[lang]
+
+
+def _parse_langs(lang: str) -> list[str]:
+    """언어 문자열을 EasyOCR 언어 코드 리스트로 변환."""
+    mapping = {
+        "kor": "ko",
+        "eng": "en",
+        "chi_tra": "ch_tra",
+        "chi_sim": "ch_sim",
+        "jpn": "ja",
+    }
+    codes = []
+    for part in lang.split("+"):
+        codes.append(mapping.get(part, part))
+    return codes
+
+
+def extract_text(image_path: str | Path, lang: str = "kor+chi_tra+eng") -> str:
     """Return the text content extracted from *image_path*.
 
     Args:
         image_path: Path to the image file.
-        lang: Tesseract language code (e.g. 'eng', 'kor', 'eng+kor').
+        lang: '+' 구분 언어 코드 (예: 'kor+chi_tra+eng', 'jpn').
 
     Raises:
         FileNotFoundError: If the image file does not exist.
@@ -37,8 +60,9 @@ def extract_text(image_path: str | Path, lang: str = "eng") -> str:
             f"Supported: {', '.join(sorted(SUPPORTED_EXTENSIONS))}"
         )
 
-    image = Image.open(path)
-    return pytesseract.image_to_string(image, lang=lang).strip()
+    reader = _get_reader(lang)
+    results = reader.readtext(str(path))
+    return "\n".join(text for _, text, _ in results).strip()
 
 
 def main() -> None:
@@ -48,8 +72,8 @@ def main() -> None:
     parser.add_argument("image", help="Path to the image file")
     parser.add_argument(
         "--lang",
-        default="eng",
-        help="Tesseract language code (default: eng). Use 'eng+kor' for mixed.",
+        default="kor+chi_tra+eng",
+        help="Language code (default: kor+chi_tra+eng). Use '+' to combine.",
     )
     args = parser.parse_args()
 

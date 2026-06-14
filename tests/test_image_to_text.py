@@ -9,6 +9,7 @@ def test_supported_extensions_includes_common_formats():
     assert ".png" in SUPPORTED_EXTENSIONS
     assert ".jpg" in SUPPORTED_EXTENSIONS
     assert ".jpeg" in SUPPORTED_EXTENSIONS
+    assert ".webp" in SUPPORTED_EXTENSIONS
 
 
 def test_extract_text_raises_for_missing_file():
